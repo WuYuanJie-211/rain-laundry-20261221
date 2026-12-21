@@ -14,6 +14,12 @@ just above the sheet with its shadow already waiting on the cloth, and a
 warm-lit owner in 3/4 profile pinning the sheet's corner with an oversized
 peg. Basket and trousers are gone; every remaining shape carries the story.
 
+v3 polish: speed streaks removed and the drop smoothed into one teardrop,
+towel shortened for sky clearance over the owner's head, mouth redrawn as a
+dark gritted-teeth grimace, brows dropped onto the forehead skin, neck and
+shoulders sealed smooth, ground shadow removed, cloud's right edge puffed
+round — every fix aimed at the 128px thumbnail read.
+
 ## How it works
 
 `main.py` is pure Python standard library. It draws the scene with scanline
