@@ -8,6 +8,12 @@ One flat-color frame: a smug cloud hangs over a fresh washing line, a single
 fat raindrop has just let go above the white sheet, and the owner is frozen
 mid-hang, peg still in hand. The two seconds before sadness.
 
+v2 redraws the scene for thumbnail judging: blazing blue sky with a small
+sun so the dark slate cloud reads as a sniper, a bigger cyan drop hanging
+just above the sheet with its shadow already waiting on the cloth, and a
+warm-lit owner in 3/4 profile pinning the sheet's corner with an oversized
+peg. Basket and trousers are gone; every remaining shape carries the story.
+
 ## How it works
 
 `main.py` is pure Python standard library. It draws the scene with scanline

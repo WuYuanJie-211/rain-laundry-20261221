@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Two Seconds Late - one raindrop over fresh laundry.
+"""Two Seconds Late - one raindrop over fresh laundry (v2).
 
 Pure-stdlib flat-vector renderer: draws the scene on a 2x supersampled
 canvas with scanline primitives, downsamples, and writes a PNG with a
 hand-rolled encoder (zlib + struct). Deterministic: no randomness,
 no clock, no network.
 """
+import math
 import os
 import struct
 import zlib
@@ -17,22 +18,21 @@ SS = 2
 CW = W * SS
 CH = H * SS
 
-SKY = (191, 217, 228)
-SKY_LIGHT = (220, 234, 240)
-GROUND = (185, 203, 180)
-CLOUD = (108, 142, 189)
-NAVY = (33, 49, 74)
+SKY = (47, 138, 214)
+GROUND = (109, 194, 75)
+GSHADOW = (88, 170, 61)
+SUN = (255, 217, 59)
+CLOUD = (55, 68, 110)
+NAVY = (19, 27, 51)
 SHEET = (255, 255, 255)
-CREASE = (174, 205, 226)
-SHIRT = (230, 65, 47)
-TOWEL = (244, 195, 59)
-TROUSERS = (43, 76, 126)
-SHADOW = (169, 195, 210)
-DROP = (53, 196, 232)
-SILHOUETTE = (26, 36, 51)
-PEG = (245, 240, 220)
-BASKET = (232, 238, 240)
-BASKET_EDGE = (120, 145, 160)
+CREASE = (214, 230, 242)
+SHIRT = (224, 96, 74)
+TOWEL = (247, 222, 138)
+SHADOW = (36, 112, 184)
+DROP = (47, 224, 255)
+STREAK = (158, 239, 255)
+SKIN = (242, 195, 155)
+PEG = (235, 199, 126)
 
 fb = bytearray(CW * CH * 3)
 
@@ -109,108 +109,157 @@ def polyline(pts, width, col):
         thick_line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], width, col)
 
 
+def rot(px, py, cx, cy, deg):
+    a = math.radians(deg)
+    dx, dy = px - cx, py - cy
+    return (cx + dx * math.cos(a) - dy * math.sin(a),
+            cy + dx * math.sin(a) + dy * math.cos(a))
+
+
+def fill_rot_ellipse(cx, cy, rx, ry, col, pcx, pcy, deg, n=48):
+    pts = []
+    for i in range(n):
+        t = 2 * math.pi * i / n
+        pts.append(rot(cx + rx * math.cos(t), cy + ry * math.sin(t), pcx, pcy, deg))
+    fill_poly(pts, col)
+
+
+def rline(x1, y1, x2, y2, w, col, pcx, pcy, deg):
+    a = rot(x1, y1, pcx, pcy, deg); b = rot(x2, y2, pcx, pcy, deg)
+    thick_line(a[0], a[1], b[0], b[1], w, col)
+
+
+def rpoly(pts, col, pcx, pcy, deg):
+    fill_poly([rot(x, y, pcx, pcy, deg) for x, y in pts], col)
+
+
 def line_y(x):
-    return 700.0 - (230.0 / 890.0) * (x - 70.0)
+    return 706.0 - (220.0 / 885.0) * (x - 70.0)
 
 
 def draw_scene():
-    # sky + ground
-    fill_rect(0, 0, W, H, SKY)
-    fill_rect(0, 620, W, 890, SKY_LIGHT)
-    fill_rect(0, 890, W, H, GROUND)
+    # 1. sky + grass
+    fill_rect(0, 0, W, 760, SKY)
+    fill_rect(0, 760, W, H, GROUND)
 
-    # cloud: navy outline pass (inflated), then fill pass
-    lobes = [(250, 250, 165, 150), (450, 190, 200, 155), (650, 215, 190, 150),
-             (820, 300, 120, 110), (740, 360, 110, 95)]
-    for grow, col in ((7, NAVY), (0, CLOUD)):
-        fill_rect(120 - grow, 300 - grow, 880 + grow, 422 + grow, col)
-        for cx, cy, rx, ry in lobes:
-            fill_ellipse(cx, cy, rx + grow, ry + grow, col, y_bot=422 + grow)
-        # right lobe curls down toward the line
-        fill_ellipse(790, 410, 95 + grow, 80 + grow, col)
+    # 2. sun top-right
+    for i in range(8):
+        a = math.radians(i * 45 + 10)
+        thick_line(918 + 72 * math.cos(a), 122 + 72 * math.sin(a),
+                   918 + 98 * math.cos(a), 122 + 98 * math.sin(a), 10, SUN)
+    fill_circle(918, 122, 56, SUN)
 
-    # cloud face: heavy-lidded eyes + smug flat mouth
-    for ex in (680, 770):
-        fill_ellipse(ex, 345, 24, 17, NAVY)
-        fill_rect(ex - 26, 322, ex + 26, 340, CLOUD)
-        thick_line(ex - 26, 340, ex + 26, 340, 6, NAVY)
-    polyline([(682, 394), (725, 402), (768, 392)], 8, NAVY)
+    # 3. storm cloud, group rotated -8 deg about (430,290)
+    CPX, CPY, CD = 430, 290, -8
+    lobes = [(200, 225, 105), (330, 155, 108), (415, 185, 95),
+             (495, 145, 112), (640, 215, 98), (695, 290, 70)]
+    scallops = [(160, 330, 58), (200, 362, 44), (365, 374, 46),
+                (530, 374, 46), (665, 358, 42)]
+    for grow, col in ((6, NAVY), (0, CLOUD)):
+        rpoly([(140 - grow, 235 - grow), (750 + grow, 235 - grow),
+               (750 + grow, 372 + grow), (140 - grow, 372 + grow)],
+              col, CPX, CPY, CD)
+        for cx, cy, r in lobes + scallops:
+            rc = rot(cx, cy, CPX, CPY, CD)
+            fill_circle(rc[0], rc[1], r + grow, col)
 
-    # posts + line
-    fill_rect(58, 690, 82, 905, NAVY)
-    fill_rect(948, 460, 972, 905, NAVY)
-    thick_line(70, 700, 960, 470, 5, NAVY)
+    # 4. cloud face (in cloud space)
+    for ex, ey, px, py in ((372, 272, 364, 283), (468, 284, 460, 295)):
+        ec = rot(ex, ey, CPX, CPY, CD)
+        fill_ellipse(ec[0], ec[1], 39, 35, NAVY)
+        fill_ellipse(ec[0], ec[1], 36, 32, SHEET)
+        rc = rot(px, py, CPX, CPY, CD)
+        fill_circle(rc[0], rc[1], 13, NAVY)
+    rline(334, 222, 406, 242, 14, NAVY, CPX, CPY, CD)
+    rline(438, 216, 512, 200, 14, NAVY, CPX, CPY, CD)
+    smirk = [rot(x, y, CPX, CPY, CD) for x, y in ((372, 346), (440, 352), (502, 326))]
+    polyline(smirk, 14, NAVY)
 
-    # laundry shadows first, then garments
-    def shadow(pts):
-        fill_poly([(x + 16, y + 18) for x, y in pts], SHADOW)
+    # 5. posts + line
+    fill_rect(62, 700, 76, 935, NAVY)
+    fill_rect(948, 480, 962, 935, NAVY)
+    thick_line(70, 706, 955, 486, 7, NAVY)
 
-    # 1) white bedsheet, stiff and razor-flat
-    sx0, sx1 = 150, 425
-    sheet = [(sx0, line_y(sx0)), (sx1, line_y(sx1)),
-             (sx1, line_y(sx1) + 190), (sx0, line_y(sx0) + 190)]
-    shadow(sheet)
+    # 6. back garments: towel, then coral shirt
+    def garment(x0, x1, h, col):
+        y0, y1 = line_y(x0), line_y(x1)
+        fill_poly([(x0 - 5, y0 - 5), (x1 + 5, y1 - 5), (x1 + 5, y1 + h + 5),
+                   (x0 - 5, y0 + h + 5)], NAVY)
+        fill_poly([(x0, y0), (x1, y1), (x1, y1 + h), (x0, y0 + h)], col)
+    garment(590, 700, 110, TOWEL)
+    garment(795, 930, 135, SHIRT)
+    for gx, gy in ((645, 563), (862, 509)):
+        fill_rect(gx - 6, gy - 16, gx + 6, gy + 16, NAVY)
+        fill_rect(gx - 4, gy - 14, gx + 4, gy + 14, PEG)
+
+    # 7. white sheet
+    sheet = [(140, 689), (415, 620), (415, 856), (140, 925)]
+    fill_poly([(135, 684), (420, 615), (420, 861), (135, 930)], NAVY)
     fill_poly(sheet, SHEET)
-    for cx in (215, 290, 360):
-        thick_line(cx, line_y(cx) + 12, cx, line_y(cx) + 178, 5, CREASE)
+    for cx in (175, 345):
+        top = 689 - 69.0 / 275.0 * (cx - 140)
+        thick_line(cx, top + 14, cx, top + 222, 5, CREASE)
+    fill_rect(144, 673, 156, 705, NAVY)
+    fill_rect(146, 675, 154, 703, PEG)
 
-    # 2) red shirt
-    tx0, tx1 = 465, 600
-    ty0, ty1 = line_y(tx0), line_y(tx1)
-    shirt = [(tx0, ty0), (tx1, ty1), (tx1 + 38, ty1 + 62), (tx1, ty1 + 78),
-             (tx1, ty1 + 168), (tx0, ty0 + 168), (tx0, ty0 + 78),
-             (tx0 - 38, ty0 + 62)]
-    shadow(shirt)
-    fill_poly(shirt, SHIRT)
+    # 8. drop shadow waiting on the sheet
+    fill_ellipse(250, 696, 40, 12, SHADOW)
 
-    # 3) yellow towel
-    wx0, wx1 = 635, 745
-    towel = [(wx0, line_y(wx0)), (wx1, line_y(wx1)),
-             (wx1, line_y(wx1) + 140), (wx0, line_y(wx0) + 140)]
-    shadow(towel)
-    fill_poly(towel, TOWEL)
-    thick_line(wx0 + 6, line_y(wx0) + 108, wx1 - 6, line_y(wx1) + 108, 8, SHEET)
+    # 9. the one drop, 17px above the sheet edge, plus streaks
+    for sx in (228, 248, 268):
+        thick_line(sx, 440, sx, 478, 8, STREAK)
+    fill_poly([(248, 478), (202, 602), (294, 602)], NAVY)
+    fill_circle(248, 602, 47, NAVY)
+    fill_poly([(248, 486), (208, 602), (288, 602)], DROP)
+    fill_circle(248, 602, 42, DROP)
+    fill_ellipse(234, 616, 9, 15, SHEET)
 
-    # 4) dark blue trousers
-    px0, px1 = 768, 862
-    py0, py1 = line_y(px0), line_y(px1)
-    mid = (px0 + px1) / 2.0
-    trousers = [(px0, py0), (px1, py1), (px1, py1 + 148), (mid + 13, py1 + 148),
-                (mid, py0 + 70), (mid - 13, py0 + 148), (px0, py0 + 148)]
-    shadow(trousers)
-    fill_poly(trousers, TROUSERS)
+    # 10. owner body to the bottom edge
+    fill_ellipse(650, 1000, 135, 18, GSHADOW)
+    fill_poly([(578, 862), (742, 862), (766, 1024), (536, 1024)], NAVY)
+    fill_ellipse(592, 866, 20, 16, NAVY)
+    fill_ellipse(728, 866, 20, 16, NAVY)
+    fill_rect(614, 786, 658, 854, NAVY)
+    fill_rect(618, 790, 654, 850, SKIN)
 
-    # pegs on every garment top corner
-    for gx in (170, 405, 478, 588, 648, 732, 782, 848):
-        gy = line_y(gx)
-        fill_rect(gx - 5, gy - 14, gx + 5, gy + 16, PEG)
+    # 11. raised arm over the sheet
+    thick_line(582, 856, 522, 752, 46, NAVY)
+    thick_line(522, 752, 464, 656, 44, NAVY)
+    thick_line(522, 752, 464, 656, 36, SKIN)
+    fill_ellipse(444, 634, 37, 31, NAVY)
+    fill_ellipse(444, 634, 34, 28, SKIN)
 
-    # the one drop: just let go of the cloud, above the sheet
-    dx, tip_y, bulb_y = 300, 438, 492
-    thick_line(dx - 22, 424, dx - 22, 404, 7, DROP)
-    thick_line(dx + 22, 424, dx + 22, 404, 7, DROP)
-    fill_poly([(dx, tip_y), (dx - 26, bulb_y), (dx + 26, bulb_y)], DROP)
-    fill_circle(dx, bulb_y, 29, DROP)
-    fill_circle(dx - 10, bulb_y - 8, 7, SHEET)
+    # 12. oversized peg on the sheet's top-right corner
+    def peg_rect(hw, hh, col):
+        pts = [rot(427 + dx, 600 + dy, 427, 600, 35)
+               for dx, dy in ((-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh))]
+        fill_poly(pts, col)
+    peg_rect(16, 42, NAVY)
+    peg_rect(12, 38, PEG)
+    a = rot(427, 578, 427, 600, 35); b = rot(427, 622, 427, 600, 35)
+    thick_line(a[0], a[1], b[0], b[1], 5, NAVY)
 
-    # owner silhouette, frozen mid-hang
-    fill_poly([(730, 752), (884, 752), (904, 962), (710, 962)], SILHOUETTE)
-    fill_circle(808, 692, 56, SILHOUETTE)
-    thick_line(752, 762, 692, 600, 34, SILHOUETTE)
-    fill_circle(688, 592, 19, SILHOUETTE)
-    fill_rect(678, 548, 694, 592, PEG)
-    fill_circle(792, 678, 6, SHEET)
-    fill_circle(824, 678, 6, SHEET)
-    fill_ellipse(808, 716, 13, 17, SHEET)
-    fill_ellipse(808, 716, 7, 10, SILHOUETTE)
-
-    # empty laundry basket, slightly tipped
-    basket = [(92, 868), (258, 852), (244, 972), (108, 978)]
-    fill_poly(basket, BASKET)
-    polyline([(92, 868), (258, 852)], 10, BASKET_EDGE)
-    for bx in (132, 169, 206):
-        thick_line(bx, 864, bx - 4, 968, 6, BASKET_EDGE)
-    thick_line(100, 922, 250, 912, 6, BASKET_EDGE)
+    # 13. head, group rotated -14 deg about (640,745)
+    HPX, HPY, HD = 640, 745, -14
+    fill_circle(HPX, HPY, 73, NAVY)
+    fill_circle(HPX, HPY, 68, SKIN)
+    hair = []
+    for i in range(25):
+        t = math.radians(-165 + i * 6.5)
+        hair.append((HPX + 68 * math.cos(t), HPY + 68 * math.sin(t)))
+    hair += [(HPX + 34, HPY - 26), (HPX + 4, HPY - 38), (HPX - 26, HPY - 40)]
+    rpoly(hair, NAVY, HPX, HPY, HD)
+    for ex, ey, rx, px, py in ((614, 730, 24, 605, 722), (670, 722, 23, 661, 714)):
+        ec = rot(ex, ey, HPX, HPY, HD)
+        fill_ellipse(ec[0], ec[1], rx + 4, 28, NAVY)
+        fill_ellipse(ec[0], ec[1], rx, 24, SHEET)
+        rc = rot(px, py, HPX, HPY, HD)
+        fill_circle(rc[0], rc[1], 9.5, NAVY)
+    rline(588, 700, 634, 708, 10, NAVY, HPX, HPY, HD)
+    rline(654, 700, 700, 686, 10, NAVY, HPX, HPY, HD)
+    rpoly([(616, 776), (664, 776), (664, 790), (640, 798), (616, 790)],
+          NAVY, HPX, HPY, HD)
+    rpoly([(621, 780), (659, 780), (659, 787), (621, 787)], SHEET, HPX, HPY, HD)
 
 
 def downsample():
