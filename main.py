@@ -304,8 +304,7 @@ def draw_scene():
         tuft(cx, cy, s)
     for cx, cy in ((210, 770), (880, 820), (60, 860), (480, 730)):
         daisy(cx, cy)
-    splash(330, 745, 0.55)
-    splash(900, 765, 0.55)
+    # no splash marks on the grass: nothing has landed there yet
 
     # ---- posts + sagging rope ----
     for px in (52, 972):
@@ -376,11 +375,9 @@ def draw_scene():
         fill_ellipse(cx + dx + 30, top + 128, 13, 15, YELLOW)
     pegs(cx, 52)
 
-    # the first landed hit: starburst + fresh wet blotch on the white tee,
-    # plus one small splash on the shorts. Nothing else is wet yet.
-    fill_ellipse(182, 542, 25, 13, WET)
-    splash(180, 518, 0.9)
-    splash(425, 650, 0.6)
+    # the first landed hit: ONE tiny starburst on the white tee, directly
+    # under the hero drop. Nothing else is wet or marked yet.
+    splash(180, 524, 0.55)
 
     # ---- owner: arms, torso, head ----
     def limb(pts, widths):
@@ -457,12 +454,13 @@ def draw_scene():
     thick_line(310, 872, 326, 896, 8, OUTLINE)
 
     # ---- first drops only (front layer): the exact second rain starts ----
-    drop(180, 435, 64, 92, halo=True)    # hero drop, just above the white tee
-    drop(505, 635, 46, 66, halo=True)    # medium drop over the owner's forehead
-    drop(305, 450, 32, 48)               # four small drops still high
-    drop(430, 462, 34, 50)
-    drop(600, 452, 34, 50)
-    drop(760, 462, 34, 50)
+    # Three drops total, staggered unevenly so the hero reads as THE drop:
+    # one big hero isolated over the white tee with clear sky below it,
+    # one small just leaving the cloud right-of-centre, one small lower
+    # at the far right. No row, no curtain.
+    drop(180, 412, 72, 104, halo=True)   # hero drop above the white tee
+    drop(655, 452, 30, 44)               # small, high, just clear of the cloud
+    drop(908, 468, 30, 44)               # small, mid-height, far right
 
 
 def downsample():
