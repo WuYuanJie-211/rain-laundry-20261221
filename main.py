@@ -188,19 +188,28 @@ def teardrop_pts(cx, cy, w, h):
     return pts
 
 
-def drop(cx, cy, w, h):
+def drop(cx, cy, w, h, halo=False):
+    if halo:
+        fill_poly(teardrop_pts(cx, cy, w + 18, h + 18), WHITE)
     opoly(teardrop_pts(cx, cy, w + 12, h + 12), RAIN_O, RAIN_O, 2)
     fill_poly(teardrop_pts(cx, cy, w, h), RAIN)
     fill_ellipse(cx - w * 0.18, cy + h * 0.16, w * 0.13, h * 0.16, RAIN_HI)
 
 
+def star_pts(cx, cy, r_out, r_in, spikes=6, rot=-90):
+    pts = []
+    for i in range(spikes * 2):
+        a = math.radians(rot + i * 180.0 / spikes)
+        r = r_out if i % 2 == 0 else r_in
+        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return pts
+
+
 def splash(cx, cy, s=1.0):
-    arc(cx, cy, 26 * s, 195, 345, 9 * s, RAIN_O, ry=14 * s)
-    arc(cx, cy, 26 * s, 195, 345, 5 * s, RAIN, ry=14 * s)
-    for dx, dy in ((-24, -18), (-8, -26), (8, -26), (24, -18)):
-        thick_line(cx + dx * 0.45 * s, cy - 5 * s, cx + dx * s, cy + dy * s, 7 * s, RAIN_O)
-        thick_line(cx + dx * 0.45 * s, cy - 5 * s, cx + dx * s, cy + dy * s, 4 * s, RAIN)
-        fill_circle(cx + dx * s, cy + dy * s, 4.5 * s, RAIN)
+    # white 6-spike starburst with a thin dark rim so it reads on colour
+    fill_poly(star_pts(cx, cy, 30 * s + 4, 12 * s + 3), OUTLINE)
+    fill_poly(star_pts(cx, cy, 30 * s, 12 * s), WHITE)
+    fill_circle(cx, cy, 7 * s, WHITE)
 
 
 def rope_y(x):
@@ -248,7 +257,7 @@ def draw_scene():
 
     # ---- small white puff cloud ----
     for grow, col in ((6, OUTLINE), (0, WHITE)):
-        for cx, cy, r in ((200, 338, 34), (245, 322, 44), (292, 338, 34), (245, 344, 40)):
+        for cx, cy, r in ((200, 324, 34), (245, 308, 44), (292, 324, 34), (245, 330, 40)):
             fill_circle(cx, cy, r + grow, col)
 
     # ---- main straining cloud ----
@@ -264,8 +273,6 @@ def draw_scene():
     for cx, cy, r in ((430, 352, 58), (545, 366, 62), (660, 366, 62), (775, 352, 58)):
         fill_circle(cx, cy, r, CLOUD)
     fill_rect(358, 288, 842, 358, CLOUD)
-    for cx, cy, r in ((430, 352, 58), (545, 366, 62), (660, 366, 62), (775, 352, 58)):
-        arc(cx, cy, r - 14, 35, 145, 7, CLOUD_B, ry=r - 22)
     # face: rolled-down eyes, V brows, puffed cheeks, wavy squeeze mouth
     for ex in (560, 670):
         ocircle(ex, 250, 42, WHITE, CLOUD_O, 6)
@@ -291,27 +298,14 @@ def draw_scene():
         for dx, dy, col in ((-22, -18, PINK), (4, -28, SUN), (24, -10, RED), (-4, 2, WHITE)):
             fill_circle(bx + dx, by + dy, 8, col)
 
-    # ---- puddles & pot (ground layer) ----
-    oellipse(805, 945, 150, 39, PUDDLE, RAIN_O, 5)
-    arc(805, 945, 88, 200, 340, 6, WHITE, ry=22)
-    arc(805, 945, 48, 200, 340, 6, WHITE, ry=12)
-    oellipse(660, 992, 80, 23, PUDDLE, RAIN_O, 5)
-    arc(660, 992, 42, 200, 340, 5, WHITE, ry=11)
-    # tipped terracotta pot
-    opoly([(888, 828), (952, 846), (940, 892), (880, 874)], TERRA, OUTLINE, 5)
-    fill_ellipse(858, 886, 34, 13, SOIL)
-    thick_line(920, 840, 938, 812, 7, GRASS_DD)
-    fill_ellipse(944, 806, 13, 8, GREEN)
-    fill_ellipse(924, 800, 12, 8, GREEN)
-
-    # ---- grass dressing ----
+    # ---- grass dressing (no puddles yet: rain has only just started) ----
     for cx, cy, s in ((90, 730, 1.0), (300, 800, 0.9), (150, 920, 1.1),
                       (700, 760, 0.9), (950, 740, 1.0), (420, 960, 1.0)):
         tuft(cx, cy, s)
     for cx, cy in ((210, 770), (880, 820), (60, 860), (480, 730)):
         daisy(cx, cy)
-    splash(330, 745, 1.1)
-    splash(900, 765, 1.1)
+    splash(330, 745, 0.55)
+    splash(900, 765, 0.55)
 
     # ---- posts + sagging rope ----
     for px in (52, 972):
@@ -333,8 +327,6 @@ def draw_scene():
     arc(cx, top + 4, 30, 20, 160, 6, OUTLINE, ry=12)
     for i, sy in enumerate((top + 58, top + 84, top + 110)):
         fill_rect(cx - hw + 10, sy, cx + hw - 10, sy + 12, BLUE)
-    fill_ellipse(cx - 38, top + 142, 24, 17, WET)
-    fill_ellipse(cx + 34, top + 160, 20, 14, WET)
     pegs(cx, hw)
 
     # 2 red polka dress
@@ -384,30 +376,52 @@ def draw_scene():
         fill_ellipse(cx + dx + 30, top + 128, 13, 15, YELLOW)
     pegs(cx, 52)
 
-    # landed splashes on garments
-    splash(150, 640, 0.9)
-    splash(205, 688, 0.8)
-    splash(460, 648, 0.9)
+    # the first landed hit: starburst + fresh wet blotch on the white tee,
+    # plus one small splash on the shorts. Nothing else is wet yet.
+    fill_ellipse(182, 542, 25, 13, WET)
+    splash(180, 518, 0.9)
+    splash(425, 650, 0.6)
 
     # ---- owner: arms, torso, head ----
-    oline(400, 900, 330, 760, 40, SKIN, OUTLINE, 6)
-    oline(330, 760, 352, 648, 36, SKIN, OUTLINE, 6)
-    oline(620, 900, 700, 780, 40, SKIN, OUTLINE, 6)
-    oline(700, 780, 678, 676, 36, SKIN, OUTLINE, 6)
-    for hx, hy in ((352, 640), (678, 668)):
-        ocircle(hx, hy, 24, SKIN, OUTLINE, 5)
-        for fa in (-50, -25, 0, 25, 50):
-            a = math.radians(fa - 90)
-            thick_line(hx + 16 * math.cos(a), hy + 16 * math.sin(a),
-                       hx + 32 * math.cos(a), hy + 32 * math.sin(a), 9, OUTLINE)
-            thick_line(hx + 16 * math.cos(a), hy + 16 * math.sin(a),
-                       hx + 32 * math.cos(a), hy + 32 * math.sin(a), 5, SKIN)
-    # sleeves + torso
-    opoly([(360, 880), (428, 880), (418, 800), (356, 810)], TEAL, OUTLINE, 5)
-    opoly([(596, 880), (664, 880), (668, 810), (606, 800)], TEAL, OUTLINE, 5)
-    opoly([(380, 880), (644, 880), (664, 1024), (360, 1024)], TEAL, OUTLINE, 6)
-    fill_rect(470, 878, 554, 906, TEAL_D)
+    def limb(pts, widths):
+        # one continuous tapered arm: full outline pass first, then fill,
+        # so elbows have no seam lines or separate oval segments
+        for i in range(len(pts) - 1):
+            thick_line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1],
+                       widths[i] + 12, OUTLINE)
+        for i, p in enumerate(pts):
+            w = widths[min(i, len(widths) - 1)]
+            fill_circle(p[0], p[1], w / 2 + 6, OUTLINE)
+        for i in range(len(pts) - 1):
+            thick_line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1],
+                       widths[i], SKIN)
+        for i, p in enumerate(pts):
+            w = widths[min(i, len(widths) - 1)]
+            fill_circle(p[0], p[1], w / 2, SKIN)
+
+    # viewer-left arm: mid-pinning the white tee when the rain hits
+    limb([(402, 905), (302, 712), (262, 558)], [46, 38])
+    # viewer-right arm: thrown up open in shock
+    limb([(622, 905), (700, 740), (656, 622)], [46, 38])
+    # torso (drawn over the arm roots)
+    opoly([(368, 872), (656, 872), (664, 1024), (360, 1024)], TEAL, OUTLINE, 6)
+    fill_rect(470, 870, 554, 898, TEAL_D)
     fill_rect(486, 852, 538, 890, SKIN)
+    # solid teal sleeves overlapping torso edge and upper arm (cuff seam only)
+    oline(410, 895, 348, 798, 60, TEAL, OUTLINE, 6)
+    oline(614, 895, 676, 800, 60, TEAL, OUTLINE, 6)
+    # pinning hand: tan clothespin held up at the line by the white tee
+    opoly([(248, 480), (268, 478), (266, 524), (250, 526)], PEG, OUTLINE, 4)
+    thick_line(258, 484, 258, 512, 4, OUTLINE)
+    ocircle(254, 544, 20, SKIN, OUTLINE, 5)
+    for fx, fy in ((270, 516), (272, 528), (270, 540)):
+        ocircle(fx, fy, 7, SKIN, OUTLINE, 4)
+    ocircle(237, 528, 8, SKIN, OUTLINE, 4)
+    # thrown-up open hand: mitten palm with finger bumps
+    ocircle(652, 600, 21, SKIN, OUTLINE, 5)
+    for fx, fy in ((636, 576), (647, 570), (658, 570), (668, 577)):
+        ocircle(fx, fy, 7.5, SKIN, OUTLINE, 4)
+    ocircle(674, 592, 8, SKIN, OUTLINE, 4)
     # head
     ocircle(512, 805, 100, SKIN, OUTLINE, 6)
     hair = []
@@ -427,7 +441,6 @@ def draw_scene():
     fill_ellipse(586, 828, 17, 12, CHEEK)
     oellipse(512, 858, 33, 37, MOUTH, OUTLINE, 5)
     fill_ellipse(512, 878, 21, 13, TONGUE)
-    drop(626, 746, 20, 30)
 
     # ---- laundry basket bottom-left ----
     opoly([(118, 858), (312, 858), (292, 980), (138, 980)], BASKET, OUTLINE, 6)
@@ -443,17 +456,13 @@ def draw_scene():
     thick_line(120, 872, 104, 896, 8, OUTLINE)
     thick_line(310, 872, 326, 896, 8, OUTLINE)
 
-    # ---- rain curtain (front layer) ----
-    drop(512, 638, 60, 90)
-    drop(250, 612, 46, 68)
-    drop(718, 588, 48, 70)
-    drop(850, 562, 44, 64)
-    drop(430, 468, 42, 62)
-    drop(700, 440, 46, 66)
-    drop(200, 430, 42, 62)
-    drop(345, 560, 38, 56)
-    drop(580, 478, 40, 58)
-    drop(790, 470, 38, 56)
+    # ---- first drops only (front layer): the exact second rain starts ----
+    drop(180, 435, 64, 92, halo=True)    # hero drop, just above the white tee
+    drop(505, 635, 46, 66, halo=True)    # medium drop over the owner's forehead
+    drop(305, 450, 32, 48)               # four small drops still high
+    drop(430, 462, 34, 50)
+    drop(600, 452, 34, 50)
+    drop(760, 462, 34, 50)
 
 
 def downsample():
