@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Second Before It Hits - dense garden laundry gag (r2 big redraw).
+"""The cloud was holding it in, watching the last peg (r3 big redraw).
 
 Pure-stdlib flat-vector renderer: draws the scene on a 2x supersampled
 canvas with scanline primitives, downsamples, and writes a PNG with a
@@ -463,6 +463,247 @@ def draw_scene():
     drop(908, 468, 30, 44)               # small, mid-height, far right
 
 
+def draw_scene_r3():
+    # Zoomed-in gag: giant smug cloud (top ~45%) side-eyeing the last peg,
+    # ONE hero drop falling onto the hand pinning the final garment,
+    # shocked owner big in the bottom-right corner, sun top-left.
+    def line_y(x):
+        return 540 + 85 * (x - 20) / 980.0
+
+    def peg_big(cx, cy):
+        opoly([(cx - 12, cy - 23), (cx + 12, cy - 23), (cx + 12, cy + 23),
+               (cx - 12, cy + 23)], PEG, OUTLINE, 4)
+        thick_line(cx, cy - 19, cx, cy + 8, 5, OUTLINE)
+        fill_circle(cx, cy + 15, 5, OUTLINE)
+
+    def limb(pts, widths):
+        for i in range(len(pts) - 1):
+            thick_line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1],
+                       widths[i] + 13, OUTLINE)
+        for i, p in enumerate(pts):
+            fill_circle(p[0], p[1], widths[min(i, len(widths) - 1)] / 2 + 6.5, OUTLINE)
+        for i in range(len(pts) - 1):
+            thick_line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1],
+                       widths[i], SKIN)
+        for i, p in enumerate(pts):
+            fill_circle(p[0], p[1], widths[min(i, len(widths) - 1)] / 2, SKIN)
+
+    # ---- sky: sunny left, dark grey-blue under the cloud (right) ----
+    fill_rect(0, 0, W, 905, SKY)
+    fill_poly([(330, 0), (W, 0), (W, 905), (560, 905), (430, 430), (330, 180)],
+              (96, 124, 168))
+    fill_poly([(430, 430), (560, 905), (700, 905), (560, 430)], (112, 142, 182))
+
+    # ---- smiling sun, top-left ----
+    for i in range(8):
+        a = math.radians(i * 45 + 10)
+        thick_line(118 + 80 * math.cos(a), 118 + 80 * math.sin(a),
+                   118 + 116 * math.cos(a), 118 + 116 * math.sin(a), 14, OUTLINE)
+        thick_line(118 + 80 * math.cos(a), 118 + 80 * math.sin(a),
+                   118 + 116 * math.cos(a), 118 + 116 * math.sin(a), 9, SUN)
+    ocircle(118, 118, 64, SUN, OUTLINE, 6)
+    arc(96, 108, 13, 200, 340, 7, OUTLINE, ry=9)
+    arc(142, 108, 13, 200, 340, 7, OUTLINE, ry=9)
+    arc(119, 124, 24, 25, 155, 7, OUTLINE, ry=16)
+    fill_ellipse(82, 130, 10, 7, CHEEK)
+    fill_ellipse(156, 130, 10, 7, CHEEK)
+    # small white puff, sunny side only
+    for grow, col in ((6, OUTLINE), (0, WHITE)):
+        for cx, cy, r in ((150, 330, 36), (198, 312, 48), (248, 330, 36), (198, 336, 42)):
+            fill_circle(cx, cy, r + grow, col)
+
+    # ---- fence + grass: thin bottom band only ----
+    fill_rect(0, 838, W, 905, FENCE_GAP)
+    x = -10
+    while x < W + 40:
+        opoly([(x, 905), (x, 856), (x + 18, 838), (x + 36, 856), (x + 36, 905)],
+              FENCE, OUTLINE, 4)
+        x += 56
+    fill_rect(0, 905, W, H, GRASS)
+    fill_rect(0, 905, W, 928, GRASS_D)
+    for cx, cy, s in ((330, 965, 1.0), (520, 985, 0.9), (650, 950, 0.9)):
+        tuft(cx, cy, s)
+    for cx, cy in ((420, 950), (600, 990)):
+        daisy(cx, cy)
+
+    # ---- GIANT smug storm cloud, swollen bottom, main bulge over peg ----
+    lobes = [(425, 35, 100), (370, 190, 105), (500, 105, 125), (650, 85, 135),
+             (800, 100, 130), (930, 160, 120), (1010, 260, 105), (320, 300, 85)]
+    bulges = [(380, 340, 68), (515, 358, 78), (640, 365, 82),
+              (745, 355, 82), (870, 355, 80), (975, 335, 72)]
+    for grow, col in ((8, CLOUD_O), (0, CLOUD)):
+        fill_rect(405 - grow, -30 - grow, 1040 + grow, 345 + grow, col)
+        for cx, cy, r in lobes + bulges:
+            fill_circle(cx, cy, r + grow, col)
+    fill_rect(330, 250, 1024, 350, CLOUD)
+    # lobe highlights
+    for cx, cy, r in ((500, 105, 92), (800, 100, 95), (370, 190, 74)):
+        arc(cx, cy, r, 195, 300, 13, CLOUD_B)
+    # water pooling in the main bulge, directly above the last peg
+    fill_ellipse(745, 410, 44, 17, (82, 128, 186))
+    arc(745, 402, 46, 35, 145, 6, RAIN, ry=22)
+    for sx in (688, 802):  # strain creases either side of the bulge
+        arc(sx, 368, 26, 60, 150, 6, CLOUD_O, ry=34)
+    # face: huge side-eye down at the peg, sly smirk, cheeks. No angry brows.
+    for ex in (548, 702):
+        oellipse(ex, 195, 56, 64, WHITE, CLOUD_O, 7)
+        fill_circle(ex + 20, 226, 27, CLOUD_O)      # pupils down-right, at peg
+        fill_circle(ex + 12, 217, 8, WHITE)
+        arc(ex, 178, 58, 195, 345, 10, CLOUD_O, ry=62)  # smug half-lids
+    arc(548, 112, 46, 205, 320, 11, CLOUD_O, ry=20)    # one brow slyly raised
+    arc(702, 126, 46, 220, 335, 11, CLOUD_O, ry=20)
+    fill_ellipse(452, 292, 34, 24, CHEEK)
+    fill_ellipse(812, 292, 34, 24, CHEEK)
+    # sly smirk: long curve hooking up at the right end
+    pts = []
+    for i in range(21):
+        t = i / 20
+        pts.append((545 + 175 * t, 308 + 26 * math.sin(t * math.pi * 0.85) - 30 * t * t))
+    polyline(pts, 12, CLOUD_O)
+    thick_line(720, 284, 736, 264, 12, CLOUD_O)
+
+    # ---- diagonal laundry line + posts ----
+    for px in (38, 988):
+        opoly([(px - 13, line_y(px) - 26), (px + 13, line_y(px) - 26),
+               (px + 13, 905), (px - 13, 905)], POST, OUTLINE, 5)
+        fill_circle(px, line_y(px) - 26, 14, POST)
+    polyline([(20 + 980 * i / 40, line_y(20 + 980 * i / 40)) for i in range(41)],
+             10, OUTLINE)
+
+    def pegs(cx, hw):
+        for dx in (-hw + 16, hw - 16):
+            peg_big(cx + dx, line_y(cx + dx) + 6)
+
+    # 1 striped shirt
+    cx, hw, hh = 158, 80, 205
+    top = line_y(cx) - 4
+    opoly([(cx - hw, top + 36), (cx - hw - 28, top + 84), (cx - hw + 10, top + 104),
+           (cx - hw + 10, top + hh), (cx + hw - 10, top + hh), (cx + hw - 10, top + 104),
+           (cx + hw + 28, top + 84), (cx + hw, top + 36), (cx + 32, top), (cx - 32, top)],
+          WHITE, OUTLINE, 6)
+    arc(cx, top + 6, 32, 20, 160, 7, OUTLINE, ry=13)
+    for sy in (top + 66, top + 96, top + 126, top + 156):
+        fill_rect(cx - hw + 12, sy, cx + hw - 12, sy + 15, BLUE)
+    pegs(cx, hw)
+
+    # 2 polka dress
+    cx, hw, hh = 332, 76, 232
+    top = line_y(cx) - 4
+    opoly([(cx - 36, top), (cx + 36, top), (cx + 50, top + 76), (cx + hw, top + hh),
+           (cx - hw, top + hh), (cx - 50, top + 76)], RED, OUTLINE, 6)
+    fill_rect(cx - 46, top + 72, cx + 46, top + 88, WHITE)
+    for dx, dy in ((-42, 118), (2, 108), (44, 122), (-24, 158), (28, 164),
+                   (-52, 198), (8, 204), (54, 194)):
+        fill_circle(cx + dx, top + dy, 13, WHITE)
+    pegs(cx, 42)
+
+    # 3 trousers
+    cx, hw, hh = 495, 72, 212
+    top = line_y(cx) - 4
+    opoly([(cx - hw, top), (cx + hw, top), (cx + hw - 6, top + hh), (cx + 15, top + hh),
+           (cx, top + 88), (cx - 15, top + hh), (cx - hw + 6, top + hh)],
+          BLUE, OUTLINE, 6)
+    fill_rect(cx - hw + 5, top + 5, cx + hw - 5, top + 28, (34, 84, 170))
+    thick_line(cx, top + 32, cx, top + 86, 7, WHITE)
+    for dx in (-38, 38):
+        fill_rect(cx + dx - 13, top + 32, cx + dx + 13, top + 52, (34, 84, 170))
+        fill_rect(cx + dx - 30, top + hh - 26, cx + dx + 30, top + hh - 8, (34, 84, 170))
+    pegs(cx, hw)
+
+    # 4 striped towel
+    cx, hw, hh = 632, 60, 198
+    top = line_y(cx) - 4
+    opoly([(cx - hw, top), (cx + hw, top), (cx + hw, top + hh), (cx - hw, top + hh)],
+          PINK, OUTLINE, 6)
+    sx = cx - hw + 8
+    while sx < cx + hw - 14:
+        fill_rect(sx, top + 7, sx + 24, top + hh - 7, WHITE)
+        sx += 48
+    fill_rect(cx - hw + 5, top + hh - 28, cx + hw - 5, top + hh - 13, WHITE)
+    pegs(cx, hw)
+
+    # 5 LAST garment: orange shirt, half-pegged and tilted, right side drooping
+    def rot(pts, ox, oy, deg):
+        a = math.radians(deg)
+        return [(ox + (x - ox) * math.cos(a) - (y - oy) * math.sin(a),
+                 oy + (x - ox) * math.sin(a) + (y - oy) * math.cos(a)) for x, y in pts]
+    ox, oy = 712, line_y(712) + 2
+    shirt = [(ox, oy + 30), (ox - 30, oy + 78), (ox + 8, oy + 98), (ox + 8, oy + 215),
+             (ox + 148, oy + 215), (ox + 148, oy + 98), (ox + 186, oy + 78),
+             (ox + 156, oy + 30), (ox + 112, oy), (ox + 44, oy)]
+    opoly(rot(shirt, ox, oy, 13), ORANGE, OUTLINE, 6)
+    collar = rot([(ox + 46, oy + 8), (ox + 78, oy + 26), (ox + 110, oy + 8)], ox, oy, 13)
+    polyline(collar, 7, OUTLINE)
+    for sy in (oy + 92, oy + 132, oy + 172):
+        stripe = rot([(ox + 14, sy), (ox + 142, sy), (ox + 142, sy + 16),
+                      (ox + 14, sy + 16)], ox, oy, 13)
+        fill_poly(stripe, YELLOW)
+    peg_big(ox + 6, oy + 2)  # the one peg already on
+
+    # ---- owner: big head+shoulders bottom-right, pinning arm to last peg ----
+    limb([(812, 962), (706, 786), (742, 632)], [50, 42])       # pinning arm
+    limb([(962, 952), (1002, 824), (972, 716)], [50, 42])      # free arm thrown up
+    opoly([(716, 1024), (728, 946), (818, 902), (958, 902), (1024, 948),
+           (1024, 1024)], TEAL, OUTLINE, 6)
+    fill_rect(838, 900, 916, 930, TEAL_D)
+    fill_rect(852, 872, 902, 912, SKIN)
+    oline(806, 952, 756, 852, 64, TEAL, OUTLINE, 6)            # sleeves
+    oline(956, 948, 992, 856, 64, TEAL, OUTLINE, 6)
+    # hand holding the FINAL peg, directly under the hero drop
+    ocircle(745, 636, 25, SKIN, OUTLINE, 6)
+    peg_big(745, 600)
+    for fx, fy in ((764, 612), (767, 626), (764, 640)):
+        ocircle(fx, fy, 8, SKIN, OUTLINE, 4)
+    ocircle(724, 624, 9, SKIN, OUTLINE, 4)
+    # thrown-up open hand
+    ocircle(968, 700, 23, SKIN, OUTLINE, 6)
+    for fx, fy in ((950, 674), (962, 667), (975, 667), (986, 675)):
+        ocircle(fx, fy, 8.5, SKIN, OUTLINE, 4)
+    ocircle(992, 692, 9, SKIN, OUTLINE, 4)
+    # head: huge shocked face, eyes UP at the hero drop
+    ocircle(875, 852, 122, SKIN, OUTLINE, 7)
+    hair = []
+    for i in range(25):
+        a = math.radians(180 + i * 7.5)
+        hair.append((875 + 124 * math.cos(a), 852 + 124 * math.sin(a)))
+    hair += [(875 + 76, 852 - 76), (875 + 24, 852 - 96), (875 - 36, 852 - 94),
+             (875 - 80, 852 - 70)]
+    fill_poly(hair, HAIR)
+    for ex in (826, 922):
+        oellipse(ex, 838, 27, 33, WHITE, OUTLINE, 6)
+        fill_circle(ex - 11, 820, 13, OUTLINE)   # pupils up-left, at the drop
+        fill_circle(ex - 15, 815, 4.5, WHITE)
+    arc(826, 788, 30, 205, 335, 10, OUTLINE, ry=14)  # brows shot up
+    arc(922, 788, 30, 205, 335, 10, OUTLINE, ry=14)
+    thick_line(875, 846, 867, 866, 7, OUTLINE)
+    fill_ellipse(790, 884, 19, 13, CHEEK)
+    fill_ellipse(960, 884, 19, 13, CHEEK)
+    oellipse(875, 922, 36, 42, MOUTH, OUTLINE, 6)    # huge O mouth
+    fill_ellipse(875, 944, 23, 15, TONGUE)
+
+    # ---- laundry basket, bottom-left ----
+    opoly([(92, 902), (292, 902), (272, 1006), (112, 1006)], BASKET, OUTLINE, 6)
+    for wy in (930, 956, 982):
+        thick_line(100, wy, 284, wy, 7, WEAVE)
+    for wx in (142, 192, 242):
+        thick_line(wx, 906, wx - 6, 1002, 6, WEAVE)
+    oellipse(192, 896, 112, 27, BASKET, OUTLINE, 6)
+    fill_ellipse(192, 892, 92, 18, WEAVE)
+    oellipse(146, 884, 40, 21, WHITE, OUTLINE, 5)
+    oellipse(214, 880, 36, 20, BLUE, OUTLINE, 5)
+    oellipse(258, 888, 30, 17, RED, OUTLINE, 5)
+
+    # ---- THE hero drop + satellites + sparkles (front layer) ----
+    for sx, sy, s in ((648, 462, 0.8), (848, 478, 0.7), (652, 562, 0.6)):
+        fill_poly(star_pts(sx, sy, 26 * s + 4, 10 * s + 3), OUTLINE)
+        fill_poly(star_pts(sx, sy, 26 * s, 10 * s), YELLOW)
+    arc(688, 492, 34, 140, 215, 7, WHITE, ry=48)   # motion swooshes
+    arc(802, 492, 34, -35, 40, 7, WHITE, ry=48)
+    drop(672, 500, 26, 40)
+    drop(824, 528, 22, 34)
+    drop(745, 508, 86, 124, halo=True)             # hero: bulge -> peg, mid-air
+
+
 def downsample():
     out = bytearray(W * H * 3)
     for y in range(H):
@@ -500,7 +741,7 @@ def write_png(path, pixels):
 
 
 def main():
-    draw_scene()
+    draw_scene_r3()
     write_png(OUT, downsample())
 
 
